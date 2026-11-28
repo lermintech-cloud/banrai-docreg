@@ -47,13 +47,14 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}.row2{disp
 .toast{position:fixed;bottom:20px;right:20px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:99;display:none}
 .bn{display:none}
 @media(max-width:860px){.bn{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;background:#ffffffe6;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:26px;box-shadow:0 10px 34px #2b2fd040,0 0 0 1px #4361ee14;padding:8px 6px;justify-content:space-around;align-items:center}
-.rb .btn{flex:1;padding:13px}#pvt table{min-width:680px}.bn button{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:11.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:18px;cursor:pointer;transition:.2s}
+.rb .btn{flex:1;padding:13px}#pvt table{min-width:680px}.gs h4{margin:18px 0 8px;color:#2b2fd0;font-size:16px}.gs:first-child h4{margin-top:0}.bn button{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:11.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:18px;cursor:pointer;transition:.2s}
 .bn button i{font-style:normal;font-size:21px;line-height:1;transition:.2s}.bn button.on{color:#2b2fd0;font-weight:700;background:linear-gradient(180deg,#e3eaff,#efe6ff)}.bn button.on i{transform:translateY(-2px) scale(1.12)}
 .bn .fab{flex:0 0 58px;height:58px;margin-top:-30px;border-radius:50%;background:linear-gradient(135deg,#ffd60a,#ff7b00);color:#fff;font-size:32px;font-weight:300;line-height:1;box-shadow:0 8px 20px #ff7b0066,0 0 0 5px #fff;padding:0;justify-content:center}
 .bn .fab:active{transform:scale(.93)}main{padding-bottom:110px}.toast{bottom:100px;left:14px;right:14px;text-align:center}aside{transform:translateX(-100%)}aside.open{transform:none}main{margin-left:0;padding:16px}.menu{display:block}.row2{grid-template-columns:1fr}}
 @media print{@page{size:A4 landscape;margin:12mm}body{background:#fff}aside,main,.toast,.modal,#splash,.bn{display:none!important}#pa{display:block;font-family:Sarabun,sans-serif;color:#000}
 #pa .h{text-align:center;margin-bottom:8px}#pa .h img{height:60px}#pa h2{margin:4px 0;font-size:17pt}#pa p{margin:0;font-size:12pt}
 #pa table{font-size:11pt}#pa th{background:#eee;color:#000;border:1px solid #000;border-radius:0}#pa td{border:1px solid #000;padding:5px 7px}tr{page-break-inside:avoid}thead{display:table-header-group}
+#pa .gs h4{color:#000;font-size:13pt;margin:14px 0 6px;page-break-after:avoid}#pa .pbk{page-break-before:always}#pa .no{color:#000}
 #pa .sg{margin:36px 0 0 60%;text-align:center;font-size:12pt;page-break-inside:avoid}}
 </style></head><body>
 <div id="splash"><img src="logo.png" alt="โลโก้"><h1>ระบบทะเบียนคุมเลขหนังสือ</h1><h2>โรงเรียนบ้านไร่ อ.ดอยเต่า จ.เชียงใหม่</h2><p>ทะเบียนคำสั่ง • บันทึกข้อความ • หนังสือนำส่ง</p>
@@ -74,9 +75,14 @@ const MENU=[['dash','🏠','ภาพรวม'],['order'],['memo'],['letter'],[
 const DEF={school:'โรงเรียนบ้านไร่',area:'อำเภอดอยเต่า จังหวัดเชียงใหม่',signer:'',pos:'ผู้อำนวยการโรงเรียนบ้านไร่',yearMode:'fiscal',startYear:2570,acadStart:'05-16',
  pf:{order:'',memo:'',letter:'ที่ ศธ 04'},yearInNo:true,
  groups:['บริหารวิชาการ','บริหารงบประมาณ','บริหารงานบุคคล','บริหารทั่วไป']};
-let S=JSON.parse(JSON.stringify(DEF)),tab='dash',docs=[],q='',gq='',pg='';
+let S=JSON.parse(JSON.stringify(DEF)),tab='dash',docs=[],q='',gq='',pg='*',pb=true;
 const gOpt=(sel,all)=>`<option value="">${all}</option>`+S.groups.map(g=>`<option value="${esc(g)}" ${g==sel?'selected':''}>${esc(g)}</option>`).join('');
-const byG=(rs,g)=>g?rs.filter(d=>(d.grp||'')==g):rs;
+const byG=(rs,g)=>g&&g!='*'?rs.filter(d=>(d.grp||'')==g):rs;
+// รายงานแยกหมวดตามกลุ่มงาน: คืน [[ชื่อกลุ่ม, รายการ], ...] เฉพาะกลุ่มที่มีหนังสือ
+const secs=rs=>[...S.groups,''].map(g=>[g||'ไม่ระบุกลุ่มงาน',rs.filter(d=>(d.grp||'')==g)]).filter(x=>x[1].length);
+function rep(t,print){const rs=rows(t);if(pg!='*')return tbl(t,byG(rs,pg),0,!pg);const ss=secs(rs);if(!ss.length)return tbl(t,[],0);
+ return ss.map(([g,x],i)=>`<div class="gs${print&&pb&&i?' pbk':''}">${print&&pb?hd(t,g):''}<h4>${esc(g)} (${x.length} ฉบับ)</h4>${tbl(t,x,0)}</div>`).join('')}
+const hd=(t,g)=>`<div class="h"><img src="logo.png"><h2>${T[t].n}${g?' '+(S.groups.includes(g)?'กลุ่ม':'')+esc(g):''}</h2><p>${esc(S.school)} ${esc(S.area)}</p><p>${label()} ${yr.value}</p></div>`;
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MN=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const fd=d=>{if(!d)return'';const[y,m,x]=d.split('-');return+x+' '+MN[m-1]+' '+(+y+543)};
@@ -138,17 +144,18 @@ function prn(v){const ext=location.href+(location.search?'&':'?')+'openExternalB
  v.innerHTML=`<div class="card"><h3 style="margin-top:0">พิมพ์ทะเบียน (A4 แนวนอน / บันทึกเป็น PDF)</h3>
 ${inLine?`<div class="warn">⚠️ เปิดผ่านแอป LINE จะพิมพ์และดาวน์โหลดไม่ได้<br><a class="btn g s" href="${esc(ext)}">เปิดใน Chrome / Safari</a></div>`:''}
 <label>ประเภทหนังสือ</label><select id="pt" onchange="pv()">${Object.keys(T).map(t=>`<option value="${t}" ${t==ptSel?'selected':''}>${T[t].n}</option>`).join('')}</select>
-<label>กลุ่มงาน</label><select id="pgs" onchange="pg=this.value;pv()">${gOpt(pg,'ทุกกลุ่มงาน (รวม)')}</select>
+<label>กลุ่มงาน</label><select id="pgs" onchange="pg=this.value;pbl.style.display=pg=='*'?'':'none';pv()"><option value="*" ${pg=='*'?'selected':''}>📂 ทุกกลุ่ม – แยกหมวดตามกลุ่มงาน</option>${gOpt(pg,'ทุกกลุ่ม – รวมเป็นตารางเดียว')}</select>
+<label id="pbl" style="display:${pg=='*'?'flex':'none'};gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" style="width:auto" ${pb?'checked':''} onchange="pb=this.checked">ขึ้นหน้าใหม่ทุกกลุ่มงาน (มีหัวรายงานทุกหน้า)</label>
 <p style="color:var(--mut)">กดพิมพ์ แล้วเลือกเครื่องพิมพ์ หรือเลือก “บันทึกเป็น PDF” (มือถือ: กดแชร์ ▸ พิมพ์ / บันทึกเป็น PDF)</p>
 <div class="bar rb"><button class="btn" onclick="doPrint()">🖨️ พิมพ์ / บันทึก PDF</button><button class="btn l" onclick="csv()">📊 ดาวน์โหลด Excel (CSV)</button></div></div>
 <div class="card"><h3 style="margin-top:0" id="pvh"></h3><div class="tw" id="pvt"></div></div>`;pv()}
-function pv(){const t=ptSel=pt.value,rs=byG(rows(t),pg);pvh.textContent=`ตัวอย่าง: ${T[t].n}${pg?' กลุ่ม'+pg:''} ${label()} ${yr.value} (${rs.length} ฉบับ)`;pvt.innerHTML=tbl(t,rs,0,!pg)}
-function doPrint(){const t=pt.value;pa.innerHTML=`<div class="h"><img src="logo.png"><h2>ทะเบียนคุม${T[t].n}${pg?' กลุ่ม'+esc(pg):''}</h2><p>${esc(S.school)} ${esc(S.area)}</p><p>${label()} ${yr.value}</p></div>${tbl(t,byG(rows(t),pg),0,!pg)}
+function pv(){const t=ptSel=pt.value,rs=byG(rows(t),pg);pvh.textContent=`ตัวอย่าง: ${T[t].n}${pg&&pg!='*'?' กลุ่ม'+pg:''} ${label()} ${yr.value} (${rs.length} ฉบับ)`;pvt.innerHTML=rep(t,0)}
+function doPrint(){const t=pt.value;pa.innerHTML=`${pg=='*'&&pb?'':hd(t,pg!='*'?pg:'')}${rep(t,1)}
 <div class="sg">${S.signer?`(${esc(S.signer)})<br>`:'<br>'}${esc(S.pos)}</div>`;
  const img=pa.querySelector('img'),go=()=>setTimeout(()=>{try{window.print()}catch(e){toast('เบราว์เซอร์นี้พิมพ์ไม่ได้ ลองเปิดใน Chrome / Safari')}},100);img.complete?go():(img.onload=img.onerror=go)}
 function csv(){const t=pt.value,c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const out=[['เลขที่','วัน เดือน ปี','เรื่อง',T[t].p,'ผู้ปฏิบัติ','กลุ่มงาน','หมายเหตุ'],...byG(rows(t),pg).map(d=>[d.doc_no,fd(d.doc_date),d.subject,d.party,d.owner,d.grp,d.note])].map(r=>r.map(c).join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+out],{type:'text/csv;charset=utf-8'}));a.download=`ทะเบียน${T[t].n}${pg?'_'+pg:''}_${yr.value}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+ const out=[['เลขที่','วัน เดือน ปี','เรื่อง',T[t].p,'ผู้ปฏิบัติ','กลุ่มงาน','หมายเหตุ'],...(pg=='*'?secs(rows(t)).flatMap(x=>x[1]):byG(rows(t),pg)).map(d=>[d.doc_no,fd(d.doc_date),d.subject,d.party,d.owner,d.grp,d.note])].map(r=>r.map(c).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+out],{type:'text/csv;charset=utf-8'}));a.download=`ทะเบียน${T[t].n}${pg&&pg!='*'?'_'+pg:''}_${yr.value}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function sett(v){v.innerHTML=`<div class="card" style="max-width:720px"><h3 style="margin-top:0">ตั้งค่าระบบ</h3>
 <label>ชื่อโรงเรียน</label><input id="s_sc" value="${esc(S.school)}"><label>ที่ตั้ง (หัวรายงาน)</label><input id="s_ar" value="${esc(S.area)}">
 <div class="row2"><div><label>ชื่อผู้ลงนามท้ายรายงาน</label><input id="s_sg" value="${esc(S.signer)}"></div><div><label>ตำแหน่ง</label><input id="s_ps" value="${esc(S.pos)}"></div></div>
