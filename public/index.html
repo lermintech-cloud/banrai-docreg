@@ -22,7 +22,7 @@ h1{margin:0;font-size:24px}.menu{display:none;border:0;background:var(--pri);col
 .btn.g{background:linear-gradient(135deg,#ffd60a,#ff9f1c);color:#3a2400}.btn.l{background:#e3eaff;color:#2b2fd0}.btn.r{background:#ffe0ef;color:#d00064}.btn.s{padding:5px 10px;font-size:13px}
 input,select,textarea{font:inherit;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;width:100%;background:#fcfcff;color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--pri2)}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar>*{width:auto}.bar input[type=search]{flex:1;min-width:160px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar>*{width:auto}.bar input[type=search]{flex:1;min-width:160px}.bar select{max-width:100%}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
 th{background:linear-gradient(90deg,#dbe4ff,#e9dcff);color:#2b2fd0;text-align:left;padding:11px 12px;font-weight:600;white-space:nowrap}th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
 td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}tr:hover td{background:#f4f7ff}
@@ -72,8 +72,11 @@ const T={
  letter:{n:'หนังสือนำส่ง',i:'📨',p:'ส่งถึง',c:'s2'}};
 const MENU=[['dash','🏠','ภาพรวม'],['order'],['memo'],['letter'],['print','🖨️','พิมพ์รายงาน'],['set','⚙️','ตั้งค่า']];
 const DEF={school:'โรงเรียนบ้านไร่',area:'อำเภอดอยเต่า จังหวัดเชียงใหม่',signer:'',pos:'ผู้อำนวยการโรงเรียนบ้านไร่',yearMode:'fiscal',startYear:2570,acadStart:'05-16',
- pf:{order:'',memo:'',letter:'ที่ ศธ 04'},yearInNo:true};
-let S=JSON.parse(JSON.stringify(DEF)),tab='dash',docs=[],q='';
+ pf:{order:'',memo:'',letter:'ที่ ศธ 04'},yearInNo:true,
+ groups:['บริหารวิชาการ','บริหารงบประมาณ','บริหารงานบุคคล','บริหารทั่วไป']};
+let S=JSON.parse(JSON.stringify(DEF)),tab='dash',docs=[],q='',gq='',pg='';
+const gOpt=(sel,all)=>`<option value="">${all}</option>`+S.groups.map(g=>`<option value="${esc(g)}" ${g==sel?'selected':''}>${esc(g)}</option>`).join('');
+const byG=(rs,g)=>g?rs.filter(d=>(d.grp||'')==g):rs;
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MN=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const fd=d=>{if(!d)return'';const[y,m,x]=d.split('-');return+x+' '+MN[m-1]+' '+(+y+543)};
@@ -98,32 +101,35 @@ function renderNav(){nav.innerHTML=MENU.map(m=>{const t=T[m[0]];const hr=m[0]===
  bn.innerHTML=B('dash','🏠','ภาพรวม')+B('order','📜','คำสั่ง')+'<button class="fab" onclick="quickAdd()" aria-label="ขอเลขใหม่">＋</button>'+B('memo','📝','บันทึก')+B('letter','📨','นำส่ง')+B('print','🖨️','รายงาน')}
 function quickAdd(){if(T[tab])return add();
  mb.innerHTML='<h3 style="margin:0 0 14px">ขอเลขหนังสือประเภทใด?</h3>'+Object.keys(T).map(t=>`<button class="btn ${T[t].c=='s1'?'g':''}" style="width:100%;margin-bottom:10px;padding:14px;font-size:16px" onclick="md.classList.remove('on');go('${t}');add()">${T[t].i} ${T[t].n}</button>`).join('')+'<button class="btn l" style="width:100%" onclick="md.classList.remove(\'on\')">ยกเลิก</button>';md.classList.add('on')}
-function go(t){tab=t;q='';sd.classList.remove('open');renderNav();render()}
+function go(t){tab=t;q='';gq='';sd.classList.remove('open');renderNav();render()}
 async function load(){docs=await api('docs?year='+yr.value);render()}
 function render(){const v=$('view');ttl.textContent=T[tab]?.n||MENU.find(m=>m[0]==tab)[2];yr.parentElement.style.display=tab=='set'?'none':'flex';
  ({dash,print:prn,set:sett}[tab]||list)(v)}
 function dash(v){const cnt=t=>docs.filter(d=>d.type==t).length;
  v.innerHTML=`<div class="grid">${Object.keys(T).map(t=>`<div class="stat ${T[t].c}" onclick="go('${t}')"><span>${T[t].i} ${T[t].n}</span><b>${cnt(t)}</b>ฉบับ ใน${label()} ${yr.value}</div>`).join('')}</div>
- <div class="card" style="margin-top:18px"><h3 style="margin-top:0">ลงทะเบียนล่าสุด</h3><div class="tw"><table><tr><th>ประเภท</th><th>เลขที่</th><th>วันที่</th><th>เรื่อง</th><th>ผู้ปฏิบัติ</th></tr>
+ <div class="card" style="margin-top:18px"><h3 style="margin-top:0">แยกตามกลุ่มงาน</h3><div class="tw"><table><thead><tr><th>กลุ่มงาน</th>${Object.keys(T).map(t=>`<th>${T[t].i} ${T[t].n}</th>`).join('')}<th>รวม</th></tr></thead>
+ ${[...S.groups,''].map(g=>{const rs=docs.filter(d=>(d.grp||'')==g);if(!g&&!rs.length)return'';return`<tr><td>${g?esc(g):'<span style="color:var(--mut)">ไม่ระบุ</span>'}</td>${Object.keys(T).map(t=>`<td>${rs.filter(d=>d.type==t).length}</td>`).join('')}<td><b>${rs.length}</b></td></tr>`}).join('')}</table></div></div>
+ <div class="card"><h3 style="margin-top:0">ลงทะเบียนล่าสุด</h3><div class="tw"><table><tr><th>ประเภท</th><th>เลขที่</th><th>วันที่</th><th>เรื่อง</th><th>ผู้ปฏิบัติ</th></tr>
  ${[...docs].sort((a,b)=>b.id-a.id).slice(0,8).map(d=>`<tr><td>${T[d.type].n}</td><td class="no">${esc(d.doc_no)}</td><td>${fd(d.doc_date)}</td><td>${esc(d.subject)}</td><td>${esc(d.owner)}</td></tr>`).join('')||'<tr><td colspan=5 class="empty">ยังไม่มีข้อมูล</td></tr>'}</table></div></div>`}
 function rows(t){return docs.filter(d=>d.type==t)}
-function tbl(t,rs,act){return`<table><thead><tr><th>เลขที่</th><th>วัน เดือน ปี</th><th>เรื่อง</th><th>${T[t].p}</th><th>ผู้ปฏิบัติ</th><th>หมายเหตุ</th>${act?'<th></th>':''}</tr></thead>
- ${rs.map(d=>`<tr><td class="no">${esc(d.doc_no)}</td><td style="white-space:nowrap">${fd(d.doc_date)}</td><td>${esc(d.subject)}</td><td>${esc(d.party)}</td><td>${esc(d.owner)}</td><td>${esc(d.note)}</td>
- ${act?`<td style="white-space:nowrap"><button class="btn l s" onclick="edit(${d.id})">แก้ไข</button> <button class="btn r s" onclick="del(${d.id})">ลบ</button></td>`:''}</tr>`).join('')||`<tr><td colspan=7 class="empty">ยังไม่มีรายการ</td></tr>`}</table>`}
-function list(v){v.innerHTML=`<div class="card"><div class="bar" style="margin-bottom:14px"><input type="search" id="sq" placeholder="🔍 ค้นหา เลขที่ / เรื่อง / ผู้ปฏิบัติ" value="${esc(q)}" oninput="q=this.value;fl()"><button class="btn g" onclick="add()">＋ ขอเลขใหม่</button></div><div class="tw" id="tb"></div></div>`;fl()}
-function fl(){const k=q.toLowerCase();$('tb').innerHTML=tbl(tab,rows(tab).filter(d=>!k||[d.doc_no,d.subject,d.party,d.owner,d.note].join(' ').toLowerCase().includes(k)),1)}
+function tbl(t,rs,act,sg){return`<table><thead><tr><th>เลขที่</th><th>วัน เดือน ปี</th><th>เรื่อง</th><th>${T[t].p}</th><th>ผู้ปฏิบัติ</th>${sg?'<th>กลุ่มงาน</th>':''}<th>หมายเหตุ</th>${act?'<th></th>':''}</tr></thead>
+ ${rs.map(d=>`<tr><td class="no">${esc(d.doc_no)}</td><td style="white-space:nowrap">${fd(d.doc_date)}</td><td>${esc(d.subject)}</td><td>${esc(d.party)}</td><td>${esc(d.owner)}</td>${sg?`<td style="white-space:nowrap">${esc(d.grp)}</td>`:''}<td>${esc(d.note)}</td>
+ ${act?`<td style="white-space:nowrap"><button class="btn l s" onclick="edit(${d.id})">แก้ไข</button> <button class="btn r s" onclick="del(${d.id})">ลบ</button></td>`:''}</tr>`).join('')||`<tr><td colspan=8 class="empty">ยังไม่มีรายการ</td></tr>`}</table>`}
+function list(v){v.innerHTML=`<div class="card"><div class="bar" style="margin-bottom:14px"><input type="search" id="sq" placeholder="🔍 ค้นหา เลขที่ / เรื่อง / ผู้ปฏิบัติ" value="${esc(q)}" oninput="q=this.value;fl()"><select onchange="gq=this.value;fl()">${gOpt(gq,'ทุกกลุ่มงาน')}</select><button class="btn g" onclick="add()">＋ ขอเลขใหม่</button></div><div class="tw" id="tb"></div></div>`;fl()}
+function fl(){const k=q.toLowerCase();$('tb').innerHTML=tbl(tab,byG(rows(tab),gq).filter(d=>!k||[d.doc_no,d.subject,d.party,d.owner,d.note,d.grp].join(' ').toLowerCase().includes(k)),1,!gq)}
 const mkNo=(t,s,y)=>(S.pf[t]||'')+s+(S.yearInNo?'/'+y:'');
 function form(d){const t=d.type;return`<h3 style="margin:0">${d.id?'แก้ไข':'ขอเลขใหม่'} – ${T[t].n}</h3>
 <div class="row2"><div><label>ลำดับที่</label><input type="number" id="f_seq" value="${d.seq}"></div><div><label>วันที่</label><input type="date" id="f_date" value="${d.doc_date}"></div></div>
 <label>เรื่อง</label><textarea id="f_sub" rows="2">${esc(d.subject)}</textarea>
 <label>${T[t].p}</label><input id="f_party" value="${esc(d.party)}"><label>ผู้ปฏิบัติ</label><input id="f_own" value="${esc(d.owner)}" list="ol"><datalist id="ol">${[...new Set(docs.map(x=>x.owner).filter(Boolean))].map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+<label>กลุ่มงาน</label><select id="f_grp">${gOpt(d.grp,'— ไม่ระบุ —')}${d.grp&&!S.groups.includes(d.grp)?`<option selected>${esc(d.grp)}</option>`:''}</select>
 <label>หมายเหตุ</label><input id="f_note" value="${esc(d.note)}"><div class="bar" style="margin-top:18px;justify-content:flex-end"><button class="btn l" onclick="md.classList.remove('on')">ยกเลิก</button><button class="btn" onclick="save(${d.id||0},'${t}')">บันทึก</button></div>`}
 function add(){const today=new Date().toISOString().slice(0,10),y=yearOf(today);const seq=Math.max(0,...docs.filter(d=>d.type==tab&&d.year==yr.value).map(d=>d.seq))+1;
- mb.innerHTML=form({type:tab,seq,doc_date:today,subject:'',party:'',owner:'',note:''});md.classList.add('on')}
+ mb.innerHTML=form({type:tab,seq,doc_date:today,subject:'',party:'',owner:'',note:'',grp:gq});md.classList.add('on')}
 async function edit(id){if(!await needPin())return;mb.innerHTML=form(docs.find(d=>d.id==id));md.classList.add('on')}
 async function save(id,t){const date=f_date.value,y=yearOf(date),seq=+f_seq.value;if(!f_sub.value.trim()||!seq)return toast('กรุณากรอกลำดับและเรื่อง');if(y<S.startYear)return toast('วันที่อยู่ก่อนปีเริ่มต้นระบบ ('+S.startYear+')');
  if(docs.some(d=>d.type==t&&d.year==y&&d.seq==seq&&d.id!=id)&&!confirm('เลขที่นี้มีอยู่แล้ว ต้องการบันทึกซ้ำหรือไม่?'))return;
- const b={type:t,year:y,seq,doc_no:mkNo(t,seq,y),doc_date:date,subject:f_sub.value.trim(),party:f_party.value.trim(),owner:f_own.value.trim(),note:f_note.value.trim()};
+ const b={type:t,year:y,seq,doc_no:mkNo(t,seq,y),doc_date:date,subject:f_sub.value.trim(),party:f_party.value.trim(),owner:f_own.value.trim(),note:f_note.value.trim(),grp:f_grp.value};
  try{await api(id?'docs/'+id:'docs',id?'PUT':'POST',b);md.classList.remove('on');toast('บันทึกแล้ว');if(y!=yr.value){fillYears();yr.value=y}load()}catch(e){toast('ผิดพลาด: '+e.message)}}
 async function del(id){if(!await needPin()||!confirm('ลบรายการนี้?'))return;await api('docs/'+id,'DELETE');toast('ลบแล้ว');load()}
 let ptSel='order';
@@ -132,28 +138,30 @@ function prn(v){const ext=location.href+(location.search?'&':'?')+'openExternalB
  v.innerHTML=`<div class="card"><h3 style="margin-top:0">พิมพ์ทะเบียน (A4 แนวนอน / บันทึกเป็น PDF)</h3>
 ${inLine?`<div class="warn">⚠️ เปิดผ่านแอป LINE จะพิมพ์และดาวน์โหลดไม่ได้<br><a class="btn g s" href="${esc(ext)}">เปิดใน Chrome / Safari</a></div>`:''}
 <label>ประเภทหนังสือ</label><select id="pt" onchange="pv()">${Object.keys(T).map(t=>`<option value="${t}" ${t==ptSel?'selected':''}>${T[t].n}</option>`).join('')}</select>
+<label>กลุ่มงาน</label><select id="pgs" onchange="pg=this.value;pv()">${gOpt(pg,'ทุกกลุ่มงาน (รวม)')}</select>
 <p style="color:var(--mut)">กดพิมพ์ แล้วเลือกเครื่องพิมพ์ หรือเลือก “บันทึกเป็น PDF” (มือถือ: กดแชร์ ▸ พิมพ์ / บันทึกเป็น PDF)</p>
 <div class="bar rb"><button class="btn" onclick="doPrint()">🖨️ พิมพ์ / บันทึก PDF</button><button class="btn l" onclick="csv()">📊 ดาวน์โหลด Excel (CSV)</button></div></div>
 <div class="card"><h3 style="margin-top:0" id="pvh"></h3><div class="tw" id="pvt"></div></div>`;pv()}
-function pv(){const t=ptSel=pt.value,rs=rows(t);pvh.textContent=`ตัวอย่าง: ${T[t].n} ${label()} ${yr.value} (${rs.length} ฉบับ)`;pvt.innerHTML=tbl(t,rs,0)}
-function doPrint(){const t=pt.value;pa.innerHTML=`<div class="h"><img src="logo.png"><h2>ทะเบียนคุม${T[t].n}</h2><p>${esc(S.school)} ${esc(S.area)}</p><p>${label()} ${yr.value}</p></div>${tbl(t,rows(t),0)}
+function pv(){const t=ptSel=pt.value,rs=byG(rows(t),pg);pvh.textContent=`ตัวอย่าง: ${T[t].n}${pg?' กลุ่ม'+pg:''} ${label()} ${yr.value} (${rs.length} ฉบับ)`;pvt.innerHTML=tbl(t,rs,0,!pg)}
+function doPrint(){const t=pt.value;pa.innerHTML=`<div class="h"><img src="logo.png"><h2>ทะเบียนคุม${T[t].n}${pg?' กลุ่ม'+esc(pg):''}</h2><p>${esc(S.school)} ${esc(S.area)}</p><p>${label()} ${yr.value}</p></div>${tbl(t,byG(rows(t),pg),0,!pg)}
 <div class="sg">${S.signer?`(${esc(S.signer)})<br>`:'<br>'}${esc(S.pos)}</div>`;
  const img=pa.querySelector('img'),go=()=>setTimeout(()=>{try{window.print()}catch(e){toast('เบราว์เซอร์นี้พิมพ์ไม่ได้ ลองเปิดใน Chrome / Safari')}},100);img.complete?go():(img.onload=img.onerror=go)}
 function csv(){const t=pt.value,c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const out=[['เลขที่','วัน เดือน ปี','เรื่อง',T[t].p,'ผู้ปฏิบัติ','หมายเหตุ'],...rows(t).map(d=>[d.doc_no,fd(d.doc_date),d.subject,d.party,d.owner,d.note])].map(r=>r.map(c).join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+out],{type:'text/csv;charset=utf-8'}));a.download=`ทะเบียน${T[t].n}_${yr.value}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+ const out=[['เลขที่','วัน เดือน ปี','เรื่อง',T[t].p,'ผู้ปฏิบัติ','กลุ่มงาน','หมายเหตุ'],...byG(rows(t),pg).map(d=>[d.doc_no,fd(d.doc_date),d.subject,d.party,d.owner,d.grp,d.note])].map(r=>r.map(c).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+out],{type:'text/csv;charset=utf-8'}));a.download=`ทะเบียน${T[t].n}${pg?'_'+pg:''}_${yr.value}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function sett(v){v.innerHTML=`<div class="card" style="max-width:720px"><h3 style="margin-top:0">ตั้งค่าระบบ</h3>
 <label>ชื่อโรงเรียน</label><input id="s_sc" value="${esc(S.school)}"><label>ที่ตั้ง (หัวรายงาน)</label><input id="s_ar" value="${esc(S.area)}">
 <div class="row2"><div><label>ชื่อผู้ลงนามท้ายรายงาน</label><input id="s_sg" value="${esc(S.signer)}"></div><div><label>ตำแหน่ง</label><input id="s_ps" value="${esc(S.pos)}"></div></div>
 <div class="row2"><div><label>การนับปี</label><select id="s_ym" onchange="s_as.parentElement.style.display=this.value=='academic'?'':'none'"><option value="academic" ${S.yearMode=='academic'?'selected':''}>ปีการศึกษา</option><option value="fiscal" ${S.yearMode=='fiscal'?'selected':''}>ปีงบประมาณ (เริ่ม 1 ต.ค.)</option></select></div>
 <div style="${S.yearMode=='academic'?'':'display:none'}"><label>วันเริ่มปีการศึกษา</label><input type="text" id="s_as" value="${S.acadStart}" placeholder="เดือน-วัน เช่น 05-16"></div></div>
+<label>กลุ่มงาน (บรรทัดละ 1 กลุ่ม)</label><textarea id="s_gr" rows="5">${esc(S.groups.join('\n'))}</textarea>
 <label>ปีเริ่มต้นของระบบ (พ.ศ.)</label><input type="number" id="s_sy" value="${S.startYear}"><label>คำนำหน้าเลขที่</label><div class="row2" style="grid-template-columns:repeat(3,1fr)">${Object.keys(T).map(t=>`<div><small>${T[t].n}</small><input id="s_p_${t}" value="${esc(S.pf[t])}" placeholder="เช่น ที่ ศธ 04"></div>`).join('')}</div>
 <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="s_yn" style="width:auto" ${S.yearInNo?'checked':''}>ต่อท้ายเลขที่ด้วยปี เช่น 12/2569</label>
 <p style="color:var(--mut);font-size:13px">การแก้คำนำหน้า/รูปแบบ มีผลกับรายการที่บันทึกหลังจากนี้</p>
 <button class="btn" onclick="saveS()">🔒 บันทึกการตั้งค่า</button></div><div class="card" style="max-width:720px"><h3 style="margin-top:0">🔒 เปลี่ยนรหัสผ่าน</h3><p style="color:var(--mut);margin-top:0">รหัสเริ่มต้นคือ 123456 ควรเปลี่ยนหลังติดตั้ง</p><input type="password" id="s_np" placeholder="รหัสใหม่ (อย่างน้อย 4 ตัว)"><br><br><button class="btn" onclick="chPin()">เปลี่ยนรหัสผ่าน</button></div>`}
 async function chPin(){if(!await needPin())return;await api('pin','PUT',{pin:s_np.value});sessionStorage.pin=s_np.value;s_np.value='';toast('เปลี่ยนรหัสผ่านแล้ว')}
-async function saveS(){if(!await needPin())return;S={school:s_sc.value,area:s_ar.value,signer:s_sg.value,pos:s_ps.value,yearMode:s_ym.value,acadStart:/^\d\d-\d\d$/.test(s_as.value)?s_as.value:'05-16',yearInNo:s_yn.checked,startYear:+s_sy.value||2570,pf:Object.fromEntries(Object.keys(T).map(t=>[t,$('s_p_'+t).value]))};
+async function saveS(){if(!await needPin())return;S={school:s_sc.value,area:s_ar.value,signer:s_sg.value,pos:s_ps.value,yearMode:s_ym.value,acadStart:/^\d\d-\d\d$/.test(s_as.value)?s_as.value:'05-16',yearInNo:s_yn.checked,startYear:+s_sy.value||2570,pf:Object.fromEntries(Object.keys(T).map(t=>[t,$('s_p_'+t).value])),groups:[...new Set(s_gr.value.split('\n').map(x=>x.trim()).filter(Boolean))]};
  await api('settings','PUT',S);toast('บันทึกการตั้งค่าแล้ว');renderNav();fillYears();yr.value=Math.max(yearOf(),S.startYear)}
-(async()=>{try{const c=await api('settings');S={...DEF,...c,pf:{...DEF.pf,...(c.pf||{})}}}catch(e){toast(e.message)}
+(async()=>{try{const c=await api('settings');S={...DEF,...c,pf:{...DEF.pf,...(c.pf||{})}};if(!Array.isArray(S.groups))S.groups=DEF.groups}catch(e){toast(e.message)}
  renderNav();fillYears();yr.value=Math.max(yearOf(),S.startYear);try{await load()}catch(e){view.innerHTML='<div class="card empty">เชื่อมต่อฐานข้อมูลไม่ได้: '+esc(e.message)+'</div>'}})();
 </script></body></html>

@@ -8,6 +8,7 @@ async function init(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_docs ON docs(type,year,seq)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT)`)
   ]);
+  try { await db.prepare(`ALTER TABLE docs ADD COLUMN grp TEXT DEFAULT ''`).run(); } catch (e) { } // เพิ่มคอลัมน์กลุ่มงาน (มีแล้วก็ข้าม)
   await db.prepare('INSERT OR IGNORE INTO settings(k,v) VALUES("pin",?)').bind(await sha('123456')).run(); // รหัสเริ่มต้น 123456 (เก็บเป็น hash)
   ready = true;
 }
@@ -62,13 +63,13 @@ export async function onRequest({ request, env }) {
       if (m === 'DELETE' || m === 'PUT') { const bad = await needPin(); if (bad) return bad; }
       if (m === 'DELETE') { await db.prepare('DELETE FROM docs WHERE id=?').bind(+id).run(); return J({ ok: 1 }); }
       const d = await request.json();
-      const v = [d.type, +d.year, +d.seq, d.doc_no || '', d.doc_date || '', d.subject || '', d.party || '', d.owner || '', d.note || ''];
+      const v = [d.type, +d.year, +d.seq, d.doc_no || '', d.doc_date || '', d.subject || '', d.party || '', d.owner || '', d.note || '', d.grp || ''];
       if (m === 'POST') { // เพิ่มรายการใหม่ ไม่ต้องใช้รหัส
-        const r = await db.prepare('INSERT INTO docs(type,year,seq,doc_no,doc_date,subject,party,owner,note) VALUES(?,?,?,?,?,?,?,?,?)').bind(...v).run();
+        const r = await db.prepare('INSERT INTO docs(type,year,seq,doc_no,doc_date,subject,party,owner,note,grp) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(...v).run();
         return J({ id: r.meta.last_row_id });
       }
       if (m === 'PUT') {
-        await db.prepare('UPDATE docs SET type=?,year=?,seq=?,doc_no=?,doc_date=?,subject=?,party=?,owner=?,note=? WHERE id=?').bind(...v, +id).run();
+        await db.prepare('UPDATE docs SET type=?,year=?,seq=?,doc_no=?,doc_date=?,subject=?,party=?,owner=?,note=?,grp=? WHERE id=?').bind(...v, +id).run();
         return J({ ok: 1 });
       }
     }
